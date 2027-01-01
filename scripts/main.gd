@@ -306,9 +306,9 @@ func _attack_action() -> void:
 
 func _nearest_enemy() -> Node3D:
 	var nearest: Node3D
-	var best := 999.0
+	var best := -999.0
 	for e in enemies:
-		if is_instance_valid(e) and e.position.z > -13.0 and e.position.z < best:
+		if is_instance_valid(e) and e.position.z > -13.0 and e.position.z > best:
 			best = e.position.z
 			nearest = e
 	return nearest
