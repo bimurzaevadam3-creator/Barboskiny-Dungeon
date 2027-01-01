@@ -37,7 +37,7 @@ jobs:
             find / -maxdepth 4 -type d \( -name '*android*' -o -name 'cmdline-tools' \) 2>/dev/null | head -n 80
             exit 1
           fi
-          ANDROID_SDK_DIR="$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")"
+          ANDROID_SDK_DIR="$(dirname "$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")")"
           export ANDROID_HOME="$ANDROID_SDK_DIR"
           export ANDROID_SDK_ROOT="$ANDROID_SDK_DIR"
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_SDK_DIR" --licenses || true
@@ -51,6 +51,8 @@ jobs:
           EOF
           echo "JAVA_HOME=$JAVA_HOME_DIR"
           echo "ANDROID_SDK=$ANDROID_SDK_DIR"
+          test -d "$ANDROID_SDK_DIR/platforms/android-34"
+          test -d "$ANDROID_SDK_DIR/build-tools/34.0.0"
           ls -la "$ANDROID_SDK_DIR"
           ls -la "$ANDROID_SDK_DIR/build-tools"
           mkdir -p build
@@ -60,7 +62,8 @@ jobs:
         run: |
           set -euxo pipefail
           godot --headless --editor --path . --quit
-          godot --headless --path . --export-debug "Android" build/Barboskiny-Dungeon-debug.apk
+          godot --headless --path . --export-debug "Android" build/Barboskiny-Dungeon-debug.apk 2>&1 | tee /tmp/godot-export.log
+          grep -E "ERROR:|WARNING:" /tmp/godot-export.log || true
           test -s build/Barboskiny-Dungeon-debug.apk
 
       - name: Upload APK
