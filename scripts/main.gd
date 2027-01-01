@@ -67,6 +67,7 @@ func _build_world() -> void:
 	world_env.environment = env
 	add_child(world_env)
 	_make_corridor()
+	_build_first_person_items()
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-35, -25, 0)
 	light.light_energy = 0.55
@@ -134,6 +135,52 @@ func _add_torch(pos: Vector3) -> void:
 	glow.position = flame.position
 	glow.material_override = _make_mat(Color(1.0, 0.55, 0.08), 0.3)
 	add_child(glow)
+
+
+func _build_first_person_items() -> void:
+	# Simple visible first-person props; replace with authored models when available.
+	var wand := Node3D.new()
+	wand.name = "MagicWandView"
+	wand.position = Vector3(0.72, -0.48, -1.05)
+	camera.add_child(wand)
+	var stick := CylinderMesh.new()
+	stick.top_radius = 0.035
+	stick.bottom_radius = 0.045
+	stick.height = 0.78
+	var stick_mesh := MeshInstance3D.new()
+	stick_mesh.mesh = stick
+	stick_mesh.rotation_degrees.z = -24
+	stick_mesh.material_override = _make_mat(Color(0.34, 0.16, 0.07))
+	wand.add_child(stick_mesh)
+	var tip := SphereMesh.new()
+	tip.radius = 0.10
+	tip.height = 0.20
+	var tip_mesh := MeshInstance3D.new()
+	tip_mesh.mesh = tip
+	tip_mesh.position = Vector3(-0.15, 0.34, 0)
+	tip_mesh.material_override = _make_mat(Color(0.55, 0.85, 1.0), 0.25)
+	wand.add_child(tip_mesh)
+	var bucket := Node3D.new()
+	bucket.name = "WaterBucketView"
+	bucket.position = Vector3(-0.72, -0.56, -1.0)
+	camera.add_child(bucket)
+	var bucket_mesh := CylinderMesh.new()
+	bucket_mesh.top_radius = 0.25
+	bucket_mesh.bottom_radius = 0.18
+	bucket_mesh.height = 0.38
+	var bucket_body := MeshInstance3D.new()
+	bucket_body.mesh = bucket_mesh
+	bucket_body.material_override = _make_mat(Color(0.48, 0.28, 0.12))
+	bucket.add_child(bucket_body)
+	var water := CylinderMesh.new()
+	water.top_radius = 0.20
+	water.bottom_radius = 0.20
+	water.height = 0.025
+	var water_top := MeshInstance3D.new()
+	water_top.mesh = water
+	water_top.position.y = 0.17
+	water_top.material_override = _make_mat(Color(0.10, 0.55, 0.95), 0.2)
+	bucket.add_child(water_top)
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
@@ -276,24 +323,76 @@ func enemy_name(root: Node3D, label: String) -> void:
 func _magic_action() -> void:
 	if action_cooldown > 0.0 or lives <= 0:
 		return
-	action_cooldown = 1.0
+	action_cooldown = 1.15
 	message_label.text = "ВОЛШЕБНАЯ ПАЛОЧКА!"
 	var target := _nearest_enemy()
-	if target:
-		_defeat_enemy(target, 15, Color(0.45, 0.8, 1.0))
-	else:
-		_spawn_spell_flash()
+	_cast_magic_bolt(target)
+
+func _cast_magic_bolt(target: Node3D) -> void:
+	var orb := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.18
+	sphere.height = 0.36
+	orb.mesh = sphere
+	orb.material_override = _make_mat(Color(0.48, 0.82, 1.0), 0.2)
+	orb.position = camera.global_position + camera.global_transform.basis * Vector3(0.55, -0.30, -0.8)
+	add_child(orb)
+	var destination := camera.global_position + camera.global_transform.basis * Vector3(0, 0, -9)
+	if is_instance_valid(target):
+		destination = target.global_position + Vector3(0, 1.4, 0)
+	var tw := create_tween()
+	tw.tween_property(orb, "global_position", destination, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func():
+		if is_instance_valid(target):
+			_defeat_enemy(target, 15, Color(0.45, 0.8, 1.0))
+		_spawn_impact(destination, Color(0.55, 0.85, 1.0))
+		orb.queue_free()
+	)
 
 func _water_action() -> void:
 	if water_cooldown > 0.0 or lives <= 0:
 		return
-	water_cooldown = 2.5
-	message_label.text = "ВОДА ИЗ ВЕДРА!"
+	water_cooldown = 2.8
+	message_label.text = "ВЕДРО ВОДЫ!"
 	var target := _nearest_enemy()
-	if target:
-		_defeat_enemy(target, 20, Color(0.25, 0.72, 1.0))
-	else:
-		_spawn_spell_flash()
+	_cast_water(target)
+
+func _cast_water(target: Node3D) -> void:
+	var origin := camera.global_position + camera.global_transform.basis * Vector3(-0.48, -0.32, -0.75)
+	var destination := camera.global_position + camera.global_transform.basis * Vector3(0, -0.1, -7.0)
+	if is_instance_valid(target):
+		destination = target.global_position + Vector3(0, 1.0, 0)
+	var stream := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.035
+	mesh.bottom_radius = 0.11
+	mesh.height = origin.distance_to(destination)
+	stream.mesh = mesh
+	stream.material_override = _make_mat(Color(0.12, 0.58, 1.0, 0.78), 0.18)
+	stream.global_position = (origin + destination) * 0.5
+	stream.look_at(destination, Vector3.UP)
+	stream.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+	add_child(stream)
+	var splash_at := destination
+	var tw := create_tween()
+	tw.tween_interval(0.38)
+	tw.tween_callback(func():
+		if is_instance_valid(target):
+			_defeat_enemy(target, 20, Color(0.20, 0.65, 1.0))
+		_spawn_impact(splash_at, Color(0.18, 0.62, 1.0))
+		stream.queue_free()
+	)
+
+func _spawn_impact(at: Vector3, tint: Color) -> void:
+	var flash := OmniLight3D.new()
+	flash.global_position = at
+	flash.light_color = tint
+	flash.light_energy = 2.8
+	flash.omni_range = 3.8
+	add_child(flash)
+	var tw := create_tween()
+	tw.tween_property(flash, "light_energy", 0.0, 0.28)
+	tw.tween_callback(flash.queue_free)
 
 func _attack_action() -> void:
 	if lives <= 0:
