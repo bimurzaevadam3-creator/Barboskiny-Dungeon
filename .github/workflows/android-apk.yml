@@ -45,7 +45,7 @@ jobs:
           export ANDROID_HOME="$ANDROID_SDK_DIR"
           export ANDROID_SDK_ROOT="$ANDROID_SDK_DIR"
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_SDK_DIR" --licenses || true
-          "$SDKMANAGER" --sdk_root="$ANDROID_SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$SDKMANAGER" --sdk_root="$ANDROID_SDK_DIR" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
@@ -57,6 +57,11 @@ jobs:
           echo "ANDROID_SDK=$ANDROID_SDK_DIR"
           test -d "$ANDROID_SDK_DIR/platforms/android-34"
           test -d "$ANDROID_SDK_DIR/build-tools/34.0.0"
+          test -d "$ANDROID_SDK_DIR/cmdline-tools/latest"
+          test -d "$ANDROID_SDK_DIR/cmake/3.10.2.4988404"
+          test -d "$ANDROID_SDK_DIR/ndk/23.2.8568313"
+          echo "Installed Android toolchain:"
+          find "$ANDROID_SDK_DIR" -maxdepth 3 -type d | sort | grep -E "platforms/android-34|build-tools/34.0.0|cmdline-tools/latest|cmake/3.10.2.4988404|ndk/23.2.8568313"
           ls -la "$ANDROID_SDK_DIR"
           ls -la "$ANDROID_SDK_DIR/build-tools"
           mkdir -p build
@@ -66,6 +71,12 @@ jobs:
         run: |
           set -euxo pipefail
           godot --headless --editor --path . --quit --verbose 2>&1 | tee /tmp/godot-editor.log
+          echo "===== GODOT VERSION ====="
+          godot --version
+          echo "===== ANDROID ENVIRONMENT ====="
+          env | sort | grep -E "^(ANDROID|JAVA|GODOT_ANDROID)" || true
+          echo "===== ANDROID SDK REQUIRED DIRECTORIES ====="
+          for p in "$ANDROID_SDK_DIR/platform-tools" "$ANDROID_SDK_DIR/platforms/android-34" "$ANDROID_SDK_DIR/build-tools/34.0.0" "$ANDROID_SDK_DIR/cmdline-tools/latest" "$ANDROID_SDK_DIR/cmake/3.10.2.4988404" "$ANDROID_SDK_DIR/ndk/23.2.8568313"; do test -d "$p" && echo "OK $p" || { echo "MISSING $p"; exit 1; }; done
           godot --headless --path . --export-debug "Android" build/Barboskiny-Dungeon-debug.apk --verbose 2>&1 | tee /tmp/godot-export.log
           echo "===== GODOT EDITOR DIAGNOSTICS ====="
           grep -Ei "android|sdk|java|keystore|export|error|warning" /tmp/godot-editor.log | tail -n 160 || true
