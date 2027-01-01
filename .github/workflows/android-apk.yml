@@ -1,0 +1,30 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Prepare Android export
+        run: |
+          mkdir -p ~/.config/godot
+          mkdir -p build
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+      - name: Export APK
+        run: godot --headless --verbose --export-debug "Android" build/Barboskiny-Dungeon-debug.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Barboskiny-Dungeon-debug-apk
+          path: build/Barboskiny-Dungeon-debug.apk
+          if-no-files-found: error
+          retention-days: 14
