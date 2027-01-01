@@ -61,9 +61,12 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          godot --headless --editor --path . --quit
-          godot --headless --path . --export-debug "Android" build/Barboskiny-Dungeon-debug.apk 2>&1 | tee /tmp/godot-export.log
-          grep -E "ERROR:|WARNING:" /tmp/godot-export.log || true
+          godot --headless --editor --path . --quit --verbose 2>&1 | tee /tmp/godot-editor.log
+          godot --headless --path . --export-debug "Android" build/Barboskiny-Dungeon-debug.apk --verbose 2>&1 | tee /tmp/godot-export.log
+          echo "===== GODOT EDITOR DIAGNOSTICS ====="
+          grep -Ei "android|sdk|java|keystore|export|error|warning" /tmp/godot-editor.log | tail -n 160 || true
+          echo "===== GODOT EXPORT DIAGNOSTICS ====="
+          grep -Ei "android|sdk|java|keystore|export|error|warning|invalid|missing" /tmp/godot-export.log | tail -n 240 || true
           test -s build/Barboskiny-Dungeon-debug.apk
 
       - name: Upload APK
