@@ -27,8 +27,9 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          mkdir -p "$HOME/.android"
-          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p "$HOME/.android" "$HOME/.local/share/godot/keystores"
+          keytool -genkeypair -v -keystore "$HOME/.local/share/godot/keystores/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          cp "$HOME/.local/share/godot/keystores/debug.keystore" "$HOME/.android/debug.keystore"
           JAVA_BIN="$(readlink -f "$(command -v java)")"
           JAVA_HOME_DIR="$(dirname "$(dirname "$JAVA_BIN")")"
           SDKMANAGER="$(find / -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
